@@ -18,7 +18,7 @@ jobs:
           node-version: '20'
 
       - name: Instalar dependencias
-        run: npm ci
+        run: npm install
 
       - name: Compilar proyecto
         run: npm run build
