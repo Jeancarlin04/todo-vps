@@ -18,7 +18,11 @@ jobs:
           node-version: '20'
 
       - name: Instalar dependencias
+        # Cambia "frontend" por el nombre exacto de tu carpeta si aplica
+        working-directory: ./frontend
         run: npm install
 
       - name: Compilar proyecto
+        # Cambia "frontend" por el nombre exacto de tu carpeta si aplica
+        working-directory: ./frontend
         run: npm run build
