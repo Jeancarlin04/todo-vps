@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 
-const API_URL = "http://localhost:3000/api/tareas";
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  `${window.location.protocol}//${window.location.hostname}:3000/api/tareas`;
 
 function App() {
   const [tarea, setTarea] = useState("");
@@ -11,24 +13,39 @@ function App() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
+  const procesarRespuesta = async (respuesta, mensajeError) => {
+    let datos = null;
+
+    try {
+      datos = await respuesta.json();
+    } catch {
+      datos = null;
+    }
+
+    if (!respuesta.ok) {
+      throw new Error(datos?.mensaje || mensajeError);
+    }
+
+    return datos;
+  };
+
   const obtenerTareas = async () => {
     try {
       setCargando(true);
       setError("");
 
       const respuesta = await fetch(API_URL);
+      const datos = await procesarRespuesta(
+        respuesta,
+        "No se pudieron obtener las tareas."
+      );
 
-      if (!respuesta.ok) {
-        throw new Error("No se pudieron obtener las tareas.");
-      }
-
-      const datos = await respuesta.json();
-      setTareas(datos);
+      setTareas(Array.isArray(datos) ? datos : []);
     } catch (errorPeticion) {
-      console.error(errorPeticion);
+      console.error("Error al obtener tareas:", errorPeticion);
 
       setError(
-        "No se pudo conectar con el backend. Verifica que esté funcionando en el puerto 3000."
+        `No se pudo conectar con el backend en ${API_URL}.`
       );
     } finally {
       setCargando(false);
@@ -50,6 +67,8 @@ function App() {
     }
 
     try {
+      setError("");
+
       if (editandoId !== null) {
         const respuesta = await fetch(`${API_URL}/${editandoId}`, {
           method: "PUT",
@@ -61,11 +80,10 @@ function App() {
           }),
         });
 
-        if (!respuesta.ok) {
-          throw new Error("No se pudo actualizar la tarea.");
-        }
-
-        const tareaActualizada = await respuesta.json();
+        const tareaActualizada = await procesarRespuesta(
+          respuesta,
+          "No se pudo actualizar la tarea."
+        );
 
         setTareas((tareasActuales) =>
           tareasActuales.map((item) =>
@@ -85,11 +103,10 @@ function App() {
           }),
         });
 
-        if (!respuesta.ok) {
-          throw new Error("No se pudo crear la tarea.");
-        }
-
-        const nuevaTarea = await respuesta.json();
+        const nuevaTarea = await procesarRespuesta(
+          respuesta,
+          "No se pudo crear la tarea."
+        );
 
         setTareas((tareasActuales) => [
           nuevaTarea,
@@ -98,9 +115,8 @@ function App() {
       }
 
       setTarea("");
-      setError("");
     } catch (errorPeticion) {
-      console.error(errorPeticion);
+      console.error("Error al guardar tarea:", errorPeticion);
       alert(errorPeticion.message);
     }
   };
@@ -134,9 +150,10 @@ function App() {
         method: "DELETE",
       });
 
-      if (!respuesta.ok) {
-        throw new Error("No se pudo eliminar la tarea.");
-      }
+      await procesarRespuesta(
+        respuesta,
+        "No se pudo eliminar la tarea."
+      );
 
       setTareas((tareasActuales) =>
         tareasActuales.filter((item) => item.id !== id)
@@ -146,7 +163,7 @@ function App() {
         cancelarEdicion();
       }
     } catch (errorPeticion) {
-      console.error(errorPeticion);
+      console.error("Error al eliminar tarea:", errorPeticion);
       alert(errorPeticion.message);
     }
   };
@@ -163,13 +180,10 @@ function App() {
         }),
       });
 
-      if (!respuesta.ok) {
-        throw new Error(
-          "No se pudo cambiar el estado de la tarea."
-        );
-      }
-
-      const tareaActualizada = await respuesta.json();
+      const tareaActualizada = await procesarRespuesta(
+        respuesta,
+        "No se pudo cambiar el estado de la tarea."
+      );
 
       setTareas((tareasActuales) =>
         tareasActuales.map((tareaActual) =>
@@ -179,7 +193,10 @@ function App() {
         )
       );
     } catch (errorPeticion) {
-      console.error(errorPeticion);
+      console.error(
+        "Error al cambiar estado:",
+        errorPeticion
+      );
       alert(errorPeticion.message);
     }
   };
@@ -201,11 +218,19 @@ function App() {
   const porcentaje =
     totalTareas === 0
       ? 0
-      : Math.round((tareasCompletadas / totalTareas) * 100);
+      : Math.round(
+          (tareasCompletadas / totalTareas) * 100
+        );
 
   const formatearFecha = (fecha) => {
     if (!fecha) {
       return "Sin fecha";
+    }
+
+    const fechaConvertida = new Date(fecha);
+
+    if (Number.isNaN(fechaConvertida.getTime())) {
+      return "Fecha inválida";
     }
 
     return new Intl.DateTimeFormat("es-EC", {
@@ -214,7 +239,7 @@ function App() {
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
-    }).format(new Date(fecha));
+    }).format(fechaConvertida);
   };
 
   return (
@@ -230,22 +255,22 @@ function App() {
         </div>
 
         <nav className="menu">
-          <button className="menu-item activo">
+          <button type="button" className="menu-item activo">
             <span>⌂</span>
             Inicio
           </button>
 
-          <button className="menu-item">
+          <button type="button" className="menu-item">
             <span>☷</span>
             Tareas
           </button>
 
-          <button className="menu-item">
+          <button type="button" className="menu-item">
             <span>✓</span>
             Completadas
           </button>
 
-          <button className="menu-item">
+          <button type="button" className="menu-item">
             <span>◫</span>
             Estadísticas
           </button>
@@ -254,7 +279,7 @@ function App() {
         <div className="sidebar-divisor" />
 
         <div className="sidebar-opciones">
-          <button className="menu-item">
+          <button type="button" className="menu-item">
             <span>⚙</span>
             Configuración
           </button>
@@ -264,6 +289,7 @@ function App() {
           <div className="productividad-icono">✓</div>
           <p>Productividad</p>
           <strong>{porcentaje}%</strong>
+
           <span>
             {porcentaje === 100
               ? "¡Excelente trabajo!"
@@ -361,9 +387,7 @@ function App() {
                 type="submit"
                 className="boton-principal"
               >
-                <span>
-                  {editandoId !== null ? "✓" : "+"}
-                </span>
+                <span>{editandoId !== null ? "✓" : "+"}</span>
 
                 {editandoId !== null
                   ? "Guardar cambios"
@@ -443,9 +467,7 @@ function App() {
                       <button
                         type="button"
                         className={`checkbox-personalizado ${
-                          item.completada
-                            ? "marcado"
-                            : ""
+                          item.completada ? "marcado" : ""
                         }`}
                         onClick={() => cambiarEstado(item)}
                         aria-label="Cambiar estado"
@@ -470,10 +492,7 @@ function App() {
                           </span>
 
                           <span className="fecha">
-                            ◷{" "}
-                            {formatearFecha(
-                              item.fecha_creacion
-                            )}
+                            ◷ {formatearFecha(item.fecha_creacion)}
                           </span>
                         </div>
                       </div>
@@ -492,12 +511,10 @@ function App() {
                       <button
                         type="button"
                         className="boton-accion eliminar"
-                        onClick={() =>
-                          eliminarTarea(item.id)
-                        }
+                        onClick={() => eliminarTarea(item.id)}
                         title="Eliminar tarea"
                       >
-                        ♲
+                        🗑
                       </button>
                     </div>
                   </article>
@@ -505,9 +522,7 @@ function App() {
               ) : (
                 !error && (
                   <div className="estado-vacio">
-                    <div className="estado-vacio-icono">
-                      ✓
-                    </div>
+                    <div className="estado-vacio-icono">✓</div>
 
                     <h3>No se encontraron tareas</h3>
 
