@@ -13,20 +13,22 @@
 }
 
 html {
+  width: 100%;
+  min-height: 100%;
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
-html,
 body,
 #root {
   width: 100%;
-  min-height: 100%;
+  min-height: 100vh;
   margin: 0;
 }
 
 body {
   min-width: 320px;
-  min-height: 100vh;
+  overflow-x: hidden;
   background:
     radial-gradient(
       circle at top right,
@@ -43,6 +45,11 @@ input {
 
 button {
   cursor: pointer;
+}
+
+img,
+svg {
+  max-width: 100%;
 }
 
 /* =========================
@@ -228,6 +235,7 @@ button {
   position: sticky;
   top: 0;
   z-index: 20;
+  backdrop-filter: blur(10px);
 }
 
 .boton-menu {
@@ -274,7 +282,7 @@ button {
 ========================= */
 
 .contenido {
-  width: min(1180px, 92%);
+  width: min(1180px, calc(100% - 48px));
   margin: 0 auto;
   padding: 48px 0;
 }
@@ -300,6 +308,7 @@ button {
   color: #152039;
   font-size: clamp(34px, 5vw, 50px);
   line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .subtitulo {
@@ -317,7 +326,7 @@ button {
   min-width: 290px;
   padding: 24px;
   display: grid;
-  grid-template-columns: 52px 1fr;
+  grid-template-columns: 52px minmax(0, 1fr);
   gap: 13px;
   border: 1px solid #eaecf3;
   border-radius: 18px;
@@ -354,6 +363,7 @@ button {
 ========================= */
 
 .tarjeta {
+  width: 100%;
   margin-bottom: 26px;
   padding: 30px;
   border: 1px solid #eaecf3;
@@ -380,6 +390,7 @@ button {
 ========================= */
 
 .formulario {
+  width: 100%;
   margin-top: 20px;
   display: flex;
   align-items: center;
@@ -400,6 +411,12 @@ button {
   min-height: 56px;
   padding: 0 18px;
   border-radius: 12px;
+}
+
+.formulario input:focus,
+.buscador:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
 }
 
 .boton-principal,
@@ -458,12 +475,14 @@ button {
 }
 
 .lista-tareas {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .tarea {
+  width: 100%;
   min-height: 94px;
   padding: 18px 20px;
   display: flex;
@@ -510,11 +529,13 @@ button {
 
 .informacion-tarea {
   min-width: 0;
+  flex: 1;
 }
 
 .informacion-tarea h3 {
   margin: 0 0 9px;
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .meta-tarea {
@@ -547,6 +568,7 @@ button {
 
 .acciones {
   display: flex;
+  flex-shrink: 0;
   gap: 10px;
 }
 
@@ -618,17 +640,13 @@ button {
     display: none;
   }
 
-  .cabecera-pagina {
-    align-items: stretch;
-  }
-
   .tarjeta-resumen {
     width: 260px;
     min-width: 260px;
   }
 
   .contenido {
-    width: 94%;
+    width: min(94%, 1000px);
   }
 }
 
@@ -646,10 +664,12 @@ button {
     min-width: 100%;
     min-height: auto;
     padding: 14px 20px;
-    position: static;
+    position: relative;
+    top: auto;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    box-shadow: none;
   }
 
   .logo {
@@ -674,15 +694,17 @@ button {
   .barra-superior {
     min-height: 70px;
     padding: 0 20px;
+    position: relative;
   }
 
   .contenido {
-    width: 92%;
+    width: calc(100% - 32px);
     padding: 30px 0;
   }
 
   .cabecera-pagina {
     flex-direction: column;
+    align-items: stretch;
   }
 
   .tarjeta-resumen {
@@ -701,7 +723,7 @@ button {
 
   .boton-principal,
   .boton-cancelar {
-    flex: 1 1 auto;
+    flex: 1 1 180px;
   }
 
   .cabecera-listado {
@@ -723,18 +745,27 @@ button {
 ========================= */
 
 @media (max-width: 600px) {
+  body {
+    font-size: 14px;
+  }
+
   .sidebar {
-    padding: 12px 16px;
+    padding: 12px 14px;
+  }
+
+  .logo {
+    gap: 10px;
   }
 
   .logo-icono {
     width: 38px;
     height: 38px;
     min-width: 38px;
+    font-size: 20px;
   }
 
   .logo h2 {
-    font-size: 17px;
+    font-size: 16px;
   }
 
   .logo span {
@@ -742,29 +773,69 @@ button {
   }
 
   .barra-superior {
-    padding: 0 14px;
+    min-height: 62px;
+    padding: 0 12px;
+    gap: 10px;
+  }
+
+  .boton-menu {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+  }
+
+  .usuario {
+    gap: 8px;
   }
 
   .usuario > div:last-child {
     display: none;
   }
 
+  .avatar {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+  }
+
   .contenido {
-    width: 94%;
-    padding: 24px 0;
+    width: calc(100% - 24px);
+    padding: 22px 0;
+  }
+
+  .cabecera-pagina {
+    margin-bottom: 22px;
+    gap: 18px;
   }
 
   .cabecera-pagina h1 {
-    font-size: 32px;
+    font-size: clamp(27px, 9vw, 34px);
   }
 
   .subtitulo {
-    font-size: 15px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .tarjeta-resumen {
+    padding: 18px;
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .resumen-icono {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
   }
 
   .tarjeta {
-    padding: 20px 16px;
+    padding: 18px 14px;
     border-radius: 16px;
+  }
+
+  .titulo-seccion h2,
+  .cabecera-listado h2 {
+    font-size: 19px;
   }
 
   .formulario {
@@ -776,34 +847,61 @@ button {
   .boton-principal,
   .boton-cancelar {
     width: 100%;
+    min-height: 50px;
+  }
+
+  .buscador {
+    min-height: 48px;
+    padding-left: 42px;
   }
 
   .tarea {
-    padding: 16px;
+    min-height: auto;
+    padding: 14px;
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
+    gap: 14px;
   }
 
   .lado-tarea {
     width: 100%;
     align-items: flex-start;
+    gap: 12px;
+  }
+
+  .checkbox-personalizado {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+  }
+
+  .informacion-tarea h3 {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .meta-tarea {
+    gap: 7px;
   }
 
   .acciones {
     width: 100%;
-    justify-content: flex-end;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
 
   .boton-accion {
-    flex: 1;
-    max-width: 90px;
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
   }
 
   .footer {
-    padding: 20px;
+    padding: 18px 14px;
     flex-direction: column;
     align-items: flex-start;
+    gap: 8px;
   }
 }
 
@@ -812,8 +910,12 @@ button {
 ========================= */
 
 @media (max-width: 380px) {
+  .contenido {
+    width: calc(100% - 18px);
+  }
+
   .cabecera-pagina h1 {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .sobre-titulo {
@@ -821,7 +923,11 @@ button {
   }
 
   .tarjeta {
-    padding: 18px 14px;
+    padding: 16px 12px;
+  }
+
+  .tarjeta-resumen {
+    padding: 15px;
   }
 
   .meta-tarea {
@@ -831,6 +937,6 @@ button {
   }
 
   .logo h2 {
-    font-size: 15px;
+    font-size: 14px;
   }
 }
