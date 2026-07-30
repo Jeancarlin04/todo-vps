@@ -1,9 +1,67 @@
 import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 
-const API_URL =
+/*
+ * Dirección de la API:
+ * 1. Usa VITE_API_URL si está definida.
+ * 2. Si no existe, usa el backend local en el puerto 3000.
+ * 3. Elimina barras sobrantes al final.
+ */
+const API_URL = (
   import.meta.env.VITE_API_URL ||
-  `${window.location.protocol}//${window.location.hostname}:3000/api/tareas`;
+  "http://127.0.0.1:3000/api/tareas"
+).replace(/\/+$/, "");
+
+/*
+ * Función reutilizable para todas las peticiones al backend.
+ */
+const realizarPeticion = async (
+  ruta = "",
+  opciones = {},
+  mensajeError = "Ocurrió un error al comunicarse con el servidor."
+) => {
+  const configuracion = {
+    mode: "cors",
+    cache: "no-store",
+    ...opciones,
+    headers: {
+      Accept: "application/json",
+      ...(opciones.body
+        ? {
+            "Content-Type": "application/json",
+          }
+        : {}),
+      ...(opciones.headers || {}),
+    },
+  };
+
+  let respuesta;
+
+  try {
+    respuesta = await fetch(`${API_URL}${ruta}`, configuracion);
+  } catch (error) {
+    throw new Error(
+      `No fue posible conectarse con el backend en ${API_URL}.`
+    );
+  }
+
+  let datos = null;
+
+  try {
+    datos = await respuesta.json();
+  } catch {
+    datos = null;
+  }
+
+  if (!respuesta.ok) {
+    throw new Error(
+      datos?.mensaje ||
+        `${mensajeError} Código HTTP: ${respuesta.status}`
+    );
+  }
+
+  return datos;
+};
 
 function App() {
   const [tarea, setTarea] = useState("");
@@ -11,32 +69,22 @@ function App() {
   const [editandoId, setEditandoId] = useState(null);
   const [tareas, setTareas] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
-  const procesarRespuesta = async (respuesta, mensajeError) => {
-    let datos = null;
-
-    try {
-      datos = await respuesta.json();
-    } catch {
-      datos = null;
-    }
-
-    if (!respuesta.ok) {
-      throw new Error(datos?.mensaje || mensajeError);
-    }
-
-    return datos;
-  };
-
+  /*
+   * Obtener todas las tareas.
+   */
   const obtenerTareas = async () => {
     try {
       setCargando(true);
       setError("");
 
-      const respuesta = await fetch(API_URL);
-      const datos = await procesarRespuesta(
-        respuesta,
+      const datos = await realizarPeticion(
+        "",
+        {
+          method: "GET",
+        },
         "No se pudieron obtener las tareas."
       );
 
@@ -44,9 +92,8 @@ function App() {
     } catch (errorPeticion) {
       console.error("Error al obtener tareas:", errorPeticion);
 
-      setError(
-        `No se pudo conectar con el backend en ${API_URL}.`
-      );
+      setTareas([]);
+      setError(errorPeticion.message);
     } finally {
       setCargando(false);
     }
@@ -56,6 +103,9 @@ function App() {
     obtenerTareas();
   }, []);
 
+  /*
+   * Crear o actualizar una tarea.
+   */
   const guardarTarea = async (evento) => {
     evento.preventDefault();
 
@@ -67,44 +117,39 @@ function App() {
     }
 
     try {
+      setGuardando(true);
       setError("");
 
       if (editandoId !== null) {
-        const respuesta = await fetch(`${API_URL}/${editandoId}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
+        const tareaActualizada = await realizarPeticion(
+          `/${editandoId}`,
+          {
+            method: "PUT",
+            body: JSON.stringify({
+              titulo: tituloLimpio,
+            }),
           },
-          body: JSON.stringify({
-            titulo: tituloLimpio,
-          }),
-        });
-
-        const tareaActualizada = await procesarRespuesta(
-          respuesta,
           "No se pudo actualizar la tarea."
         );
 
         setTareas((tareasActuales) =>
           tareasActuales.map((item) =>
-            item.id === editandoId ? tareaActualizada : item
+            Number(item.id) === Number(editandoId)
+              ? tareaActualizada
+              : item
           )
         );
 
         setEditandoId(null);
       } else {
-        const respuesta = await fetch(API_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
+        const nuevaTarea = await realizarPeticion(
+          "",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              titulo: tituloLimpio,
+            }),
           },
-          body: JSON.stringify({
-            titulo: tituloLimpio,
-          }),
-        });
-
-        const nuevaTarea = await procesarRespuesta(
-          respuesta,
           "No se pudo crear la tarea."
         );
 
@@ -117,10 +162,16 @@ function App() {
       setTarea("");
     } catch (errorPeticion) {
       console.error("Error al guardar tarea:", errorPeticion);
+      setError(errorPeticion.message);
       alert(errorPeticion.message);
+    } finally {
+      setGuardando(false);
     }
   };
 
+  /*
+   * Preparar una tarea para editar.
+   */
   const editarTarea = (item) => {
     setTarea(item.titulo);
     setEditandoId(item.id);
@@ -131,11 +182,17 @@ function App() {
     });
   };
 
+  /*
+   * Cancelar la edición.
+   */
   const cancelarEdicion = () => {
     setTarea("");
     setEditandoId(null);
   };
 
+  /*
+   * Eliminar una tarea.
+   */
   const eliminarTarea = async (id) => {
     const confirmar = window.confirm(
       "¿Estás seguro de eliminar esta tarea?"
@@ -146,73 +203,85 @@ function App() {
     }
 
     try {
-      const respuesta = await fetch(`${API_URL}/${id}`, {
-        method: "DELETE",
-      });
+      setError("");
 
-      await procesarRespuesta(
-        respuesta,
+      await realizarPeticion(
+        `/${id}`,
+        {
+          method: "DELETE",
+        },
         "No se pudo eliminar la tarea."
       );
 
       setTareas((tareasActuales) =>
-        tareasActuales.filter((item) => item.id !== id)
+        tareasActuales.filter(
+          (item) => Number(item.id) !== Number(id)
+        )
       );
 
-      if (editandoId === id) {
+      if (Number(editandoId) === Number(id)) {
         cancelarEdicion();
       }
     } catch (errorPeticion) {
       console.error("Error al eliminar tarea:", errorPeticion);
+      setError(errorPeticion.message);
       alert(errorPeticion.message);
     }
   };
 
+  /*
+   * Cambiar el estado pendiente/completada.
+   */
   const cambiarEstado = async (item) => {
     try {
-      const respuesta = await fetch(`${API_URL}/${item.id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          completada: !item.completada,
-        }),
-      });
+      setError("");
 
-      const tareaActualizada = await procesarRespuesta(
-        respuesta,
+      const tareaActualizada = await realizarPeticion(
+        `/${item.id}`,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            completada: !item.completada,
+          }),
+        },
         "No se pudo cambiar el estado de la tarea."
       );
 
       setTareas((tareasActuales) =>
         tareasActuales.map((tareaActual) =>
-          tareaActual.id === item.id
+          Number(tareaActual.id) === Number(item.id)
             ? tareaActualizada
             : tareaActual
         )
       );
     } catch (errorPeticion) {
       console.error(
-        "Error al cambiar estado:",
+        "Error al cambiar el estado:",
         errorPeticion
       );
+
+      setError(errorPeticion.message);
       alert(errorPeticion.message);
     }
   };
 
+  /*
+   * Filtrar tareas por título.
+   */
   const tareasFiltradas = useMemo(() => {
     const texto = busqueda.trim().toLowerCase();
 
     return tareas.filter((item) =>
-      item.titulo.toLowerCase().includes(texto)
+      String(item.titulo || "")
+        .toLowerCase()
+        .includes(texto)
     );
   }, [tareas, busqueda]);
 
   const totalTareas = tareas.length;
 
   const tareasCompletadas = tareas.filter(
-    (item) => item.completada
+    (item) => Boolean(item.completada)
   ).length;
 
   const porcentaje =
@@ -222,6 +291,9 @@ function App() {
           (tareasCompletadas / totalTareas) * 100
         );
 
+  /*
+   * Formatear fecha.
+   */
   const formatearFecha = (fecha) => {
     if (!fecha) {
       return "Sin fecha";
@@ -287,7 +359,9 @@ function App() {
 
         <div className="productividad">
           <div className="productividad-icono">✓</div>
+
           <p>Productividad</p>
+
           <strong>{porcentaje}%</strong>
 
           <span>
@@ -378,6 +452,7 @@ function App() {
                 type="text"
                 placeholder="Ejemplo: Preparar exposición"
                 value={tarea}
+                disabled={guardando}
                 onChange={(evento) =>
                   setTarea(evento.target.value)
                 }
@@ -386,18 +461,22 @@ function App() {
               <button
                 type="submit"
                 className="boton-principal"
+                disabled={guardando}
               >
                 <span>{editandoId !== null ? "✓" : "+"}</span>
 
-                {editandoId !== null
-                  ? "Guardar cambios"
-                  : "Agregar tarea"}
+                {guardando
+                  ? "Guardando..."
+                  : editandoId !== null
+                    ? "Guardar cambios"
+                    : "Agregar tarea"}
               </button>
 
               {editandoId !== null && (
                 <button
                   type="button"
                   className="boton-cancelar"
+                  disabled={guardando}
                   onClick={cancelarEdicion}
                 >
                   Cancelar
@@ -492,7 +571,10 @@ function App() {
                           </span>
 
                           <span className="fecha">
-                            ◷ {formatearFecha(item.fecha_creacion)}
+                            ◷{" "}
+                            {formatearFecha(
+                              item.fecha_creacion
+                            )}
                           </span>
                         </div>
                       </div>
@@ -511,7 +593,9 @@ function App() {
                       <button
                         type="button"
                         className="boton-accion eliminar"
-                        onClick={() => eliminarTarea(item.id)}
+                        onClick={() =>
+                          eliminarTarea(item.id)
+                        }
                         title="Eliminar tarea"
                       >
                         🗑
