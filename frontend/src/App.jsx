@@ -2,18 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 
 /*
- * Dirección de la API:
- * 1. Usa VITE_API_URL si está definida.
- * 2. Si no existe, usa el backend local en el puerto 3000.
- * 3. Elimina barras sobrantes al final.
+ * URL de la API.
+ *
+ * En producción con Caddy se utiliza:
+ * /api/tareas
+ *
+ * Caddy recibe esta solicitud y la envía al backend:
+ * 127.0.0.1:3000
  */
 const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  "http://127.0.0.1:3000/api/tareas"
+  import.meta.env.VITE_API_URL || "/api/tareas"
 ).replace(/\/+$/, "");
 
 /*
- * Función reutilizable para todas las peticiones al backend.
+ * Función general para realizar peticiones al backend.
  */
 const realizarPeticion = async (
   ruta = "",
@@ -21,7 +23,6 @@ const realizarPeticion = async (
   mensajeError = "Ocurrió un error al comunicarse con el servidor."
 ) => {
   const configuracion = {
-    mode: "cors",
     cache: "no-store",
     ...opciones,
     headers: {
@@ -40,8 +41,10 @@ const realizarPeticion = async (
   try {
     respuesta = await fetch(`${API_URL}${ruta}`, configuracion);
   } catch (error) {
+    console.error("Error de conexión:", error);
+
     throw new Error(
-      `No fue posible conectarse con el backend en ${API_URL}.`
+      `No fue posible conectarse con el backend mediante ${API_URL}.`
     );
   }
 
@@ -90,7 +93,10 @@ function App() {
 
       setTareas(Array.isArray(datos) ? datos : []);
     } catch (errorPeticion) {
-      console.error("Error al obtener tareas:", errorPeticion);
+      console.error(
+        "Error al obtener las tareas:",
+        errorPeticion
+      );
 
       setTareas([]);
       setError(errorPeticion.message);
@@ -161,7 +167,11 @@ function App() {
 
       setTarea("");
     } catch (errorPeticion) {
-      console.error("Error al guardar tarea:", errorPeticion);
+      console.error(
+        "Error al guardar la tarea:",
+        errorPeticion
+      );
+
       setError(errorPeticion.message);
       alert(errorPeticion.message);
     } finally {
@@ -183,7 +193,7 @@ function App() {
   };
 
   /*
-   * Cancelar la edición.
+   * Cancelar edición.
    */
   const cancelarEdicion = () => {
     setTarea("");
@@ -223,14 +233,18 @@ function App() {
         cancelarEdicion();
       }
     } catch (errorPeticion) {
-      console.error("Error al eliminar tarea:", errorPeticion);
+      console.error(
+        "Error al eliminar la tarea:",
+        errorPeticion
+      );
+
       setError(errorPeticion.message);
       alert(errorPeticion.message);
     }
   };
 
   /*
-   * Cambiar el estado pendiente/completada.
+   * Cambiar el estado de una tarea.
    */
   const cambiarEstado = async (item) => {
     try {
@@ -241,7 +255,7 @@ function App() {
         {
           method: "PUT",
           body: JSON.stringify({
-            completada: !item.completada,
+            completada: !Boolean(item.completada),
           }),
         },
         "No se pudo cambiar el estado de la tarea."
@@ -280,8 +294,8 @@ function App() {
 
   const totalTareas = tareas.length;
 
-  const tareasCompletadas = tareas.filter(
-    (item) => Boolean(item.completada)
+  const tareasCompletadas = tareas.filter((item) =>
+    Boolean(item.completada)
   ).length;
 
   const porcentaje =
@@ -327,7 +341,10 @@ function App() {
         </div>
 
         <nav className="menu">
-          <button type="button" className="menu-item activo">
+          <button
+            type="button"
+            className="menu-item activo"
+          >
             <span>⌂</span>
             Inicio
           </button>
@@ -463,7 +480,9 @@ function App() {
                 className="boton-principal"
                 disabled={guardando}
               >
-                <span>{editandoId !== null ? "✓" : "+"}</span>
+                <span>
+                  {editandoId !== null ? "✓" : "+"}
+                </span>
 
                 {guardando
                   ? "Guardando..."
@@ -606,13 +625,15 @@ function App() {
               ) : (
                 !error && (
                   <div className="estado-vacio">
-                    <div className="estado-vacio-icono">✓</div>
+                    <div className="estado-vacio-icono">
+                      ✓
+                    </div>
 
                     <h3>No se encontraron tareas</h3>
 
                     <p>
-                      Agrega una tarea nueva o cambia el texto de
-                      búsqueda.
+                      Agrega una tarea nueva o cambia el
+                      texto de búsqueda.
                     </p>
                   </div>
                 )
@@ -623,7 +644,8 @@ function App() {
 
         <footer className="footer">
           <p>
-            Aplicación To-Do List · Proyecto de despliegue en VPS
+            Aplicación To-Do List · Proyecto de despliegue
+            en VPS
           </p>
 
           <p>

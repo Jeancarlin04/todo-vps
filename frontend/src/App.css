@@ -109,8 +109,8 @@ svg {
   border-radius: 13px;
   font-size: 24px;
   font-weight: 900;
-  background: linear-gradient(135deg, #5b5cf6, #7c3aed);
-  box-shadow: 0 12px 28px rgba(91, 92, 246, 0.35);
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  box-shadow: 0 12px 28px rgba(239, 68, 68, 0.35);
 }
 
 .logo > div:last-child {
@@ -173,8 +173,8 @@ svg {
 
 .menu-item.activo {
   color: white;
-  background: linear-gradient(135deg, #4f46e5, #6366f1);
-  box-shadow: 0 14px 28px rgba(79, 70, 229, 0.28);
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  box-shadow: 0 14px 28px rgba(239, 68, 68, 0.35);
 }
 
 .sidebar-divisor {
@@ -194,8 +194,8 @@ svg {
   border-radius: 18px;
   background: linear-gradient(
     145deg,
-    rgba(91, 92, 246, 0.9),
-    rgba(99, 102, 241, 0.7)
+    #ef4444,
+    #b91c1c
   );
 }
 
@@ -340,8 +340,8 @@ svg {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #5b5cf6;
-  background: #eeeeff;
+  color: #b91c1c;
+  background: #fee2e2;
   font-size: 24px;
 }
 
@@ -355,7 +355,7 @@ svg {
 
 .barra-resumen div {
   height: 100%;
-  background: linear-gradient(90deg, #4f46e5, #7c3aed);
+  background: linear-gradient(90deg, #ef4444, #b91c1c);
 }
 
 /* =========================
@@ -431,7 +431,7 @@ svg {
 
 .boton-principal {
   color: white;
-  background: linear-gradient(135deg, #4f46e5, #625bf6);
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
 }
 
 .boton-cancelar {
